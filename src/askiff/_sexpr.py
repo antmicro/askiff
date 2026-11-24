@@ -48,7 +48,8 @@ class Sexpr(list[Union["GeneralizedSexpr", str]]):
 
                 # AND 0 or more of
                 (?:
-                    (?:\\") | # `\"` (escaped quote)
+                    \\\\ | # `\\` (escaped backslash)
+                    \\" | # `\"` (escaped quote)
                     [^"]      # OR any character except `"`
                     
                 )*
@@ -103,8 +104,8 @@ class Sexpr(list[Union["GeneralizedSexpr", str]]):
                 case "|":
                     out.extend(m.split())
                 case '"':
-                    # string (strip of `"` and remove escaped `\"`)
-                    out.append(Qstr(m[1:-1].replace(r"\"", r'"')))
+                    # string
+                    out.append(Qstr(_dequote_escape(m)))
                 case _:
                     # ident or numeric
                     out.append(m)
@@ -141,6 +142,16 @@ class Sexpr(list[Union["GeneralizedSexpr", str]]):
 
 
 GeneralizedSexpr = Sequence[Union["GeneralizedSexpr", str]]
+
+
+def _quote_escape(s: str) -> str:
+    r"""Escape `\`, `"` and newline and quote whole string"""
+    return '"' + s.replace("\\", r"\\").replace("\n", "\\n").replace(r'"', r"\"") + '"'
+
+
+def _dequote_escape(s: str) -> str:
+    r"""Strip of `"` and remove escaped `\` & `"`"""
+    return s[1:-1].replace(r"\\", "\\").replace("\\n", "\n").replace(r"\"", r'"')
 
 
 def to_str(sexpr: GeneralizedSexpr, indent: int = 0) -> str:
@@ -188,7 +199,7 @@ def to_str(sexpr: GeneralizedSexpr, indent: int = 0) -> str:
         raise TypeError(f"First element of S-Expr node is expected to be a string! {se0} of {sexpr}")
 
     # there is one case in kicad files (jumper_pad_groups) where first item is quoted
-    ser_first = ('"' + se0.replace(r'"', r"\"") + '"') if isinstance(se0, Qstr) else se0
+    ser_first = _quote_escape(se0) if isinstance(se0, Qstr) else se0
     ret = indent * "\t" + "(" + ser_first
     max_len = COLUMN_WIDTH - indent_loc
     available_len = max_len - len(ser_first)  # KiCad does not count starting `(`
@@ -196,7 +207,7 @@ def to_str(sexpr: GeneralizedSexpr, indent: int = 0) -> str:
     for s in se1:
         if isinstance(s, str):
             if isinstance(s, Qstr):
-                s = '"' + s.replace(r'"', r"\"") + '"'
+                s = _quote_escape(s)
             if available_len >= 0:
                 ret += " " + s
                 available_len -= len(s) + 1
@@ -227,7 +238,7 @@ def to_str_reduced_ident(sexpr: GeneralizedSexpr, top: bool = True, **_kwargs: i
                 ret += " "
         if isinstance(s, str):
             if isinstance(s, Qstr):
-                s = '"' + s.replace(r'"', r"\"") + '"'
+                s = _quote_escape(s)
             ret += s
         else:
             ret += to_str_reduced_ident(s, top=False)
