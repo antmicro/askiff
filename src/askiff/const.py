@@ -40,6 +40,7 @@ class Version:
         sym: ClassVar[int]
         fp: ClassVar[int]
         dru: ClassVar[int]
+        netlist: ClassVar[str]
         lib_table: ClassVar[int]
         _env_variables: ClassVar[dict[str, str] | None] = None
 
@@ -80,6 +81,7 @@ class Version:
         sym = sch
         fp = pcb
         dru = 1
+        netlist = "E"
         lib_table = 0
 
     class K9(BaseVer):
@@ -93,6 +95,7 @@ class Version:
         pcb = 20241229
         fp = pcb
         dru = 1
+        netlist = "E"
         lib_table = 0
 
     class K10(BaseVer):
@@ -106,6 +109,7 @@ class Version:
         pcb = 20260206
         fp = pcb
         dru = 1
+        netlist = "E"
         lib_table = 7
 
     MIN = K8

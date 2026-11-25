@@ -74,7 +74,7 @@ class AutoSerdeFile(AutoSerde):
     """
 
     _askiff_key: ClassVar[str]
-    version: int
+    version: str
     """KiCad file format revision number. See also :class:`askiff.const.Version`"""
     _version: int = 0
     _post_final_deser_objects: list = F(list, skip=True)
@@ -97,6 +97,7 @@ class AutoSerdeFile(AutoSerde):
         "footprint": "fp",
         "sym_lib_table": "lib_table",
         "fp_lib_table": "lib_table",
+        "export": "netlist",
         ".kicad_dru": "dru",
     }
     """Map between file identifier (first token in file) and corresponding field in :class:`askiff.const.Version`"""
@@ -123,16 +124,19 @@ class AutoSerdeFile(AutoSerde):
             if askiff_key and askiff_key != sexp[0]:
                 raise Exception(f"{cls.__name__}: File {path} is not valid ")
             ver_key = cls.__version_map[askiff_key or path.suffix]
+            vmin, vmax = getattr(Version.MIN, ver_key), getattr(Version.MAX, ver_key)
             raw_ver = [
-                int(x[1]) for x in sexp[:5] if isinstance(x, list) and x[0] == "version" and isinstance(x[1], str)
+                x[1] for x in sexp[:5] if isinstance(x, list) and x[0] == "version" and isinstance(x[1], str)
             ]
             ver = raw_ver[0] if raw_ver else 0
 
-            vmin, vmax = getattr(Version.MIN, ver_key), getattr(Version.MAX, ver_key)
+            if isinstance(vmin, int):
+                ver = int(ver)
             if vmin <= ver <= vmax:
                 with _file_serde_lock:
                     AutoSerdeFile._post_final_deser_objects = []
-                    _setup_versioned_serde_environment(ver, vmax)
+                    if isinstance(ver, int):
+                        _setup_versioned_serde_environment(ver, vmax)
                     ret = cls.deserialize(Sexpr(sexp[1:]))
                     for obj in AutoSerdeFile._post_final_deser_objects:
                         obj._post_final_deser(ret)
@@ -163,7 +167,8 @@ class AutoSerdeFile(AutoSerde):
             latest_version = getattr(Version.MAX, ver_key)
             with _file_serde_lock:
                 # serialization is CPU bound, so threading is unlikely to bring benefit anyway
-                _setup_versioned_serde_environment(self.version, latest_version)
+                if isinstance(self.version, int):
+                    _setup_versioned_serde_environment(self.version, latest_version)
                 sexpr = Sexpr((self._askiff_key, *self.serialize())) if self._askiff_key else Sexpr(self.serialize())
             Sexpr.to_file(sexpr, path, **self._askiff_sexpr_format)
 
