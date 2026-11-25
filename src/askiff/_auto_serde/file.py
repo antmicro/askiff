@@ -74,7 +74,7 @@ class AutoSerdeFile(AutoSerde):
     """
 
     _askiff_key: ClassVar[str]
-    version: str
+    version: str | int
     """KiCad file format revision number. See also :class:`askiff.const.Version`"""
     _version: int = 0
     _post_final_deser_objects: list = F(list, skip=True)
@@ -125,9 +125,7 @@ class AutoSerdeFile(AutoSerde):
                 raise Exception(f"{cls.__name__}: File {path} is not valid ")
             ver_key = cls.__version_map[askiff_key or path.suffix]
             vmin, vmax = getattr(Version.MIN, ver_key), getattr(Version.MAX, ver_key)
-            raw_ver = [
-                x[1] for x in sexp[:5] if isinstance(x, list) and x[0] == "version" and isinstance(x[1], str)
-            ]
+            raw_ver = [x[1] for x in sexp[:5] if isinstance(x, list) and x[0] == "version" and isinstance(x[1], str)]
             ver = raw_ver[0] if raw_ver else 0
 
             if isinstance(vmin, int):

@@ -1,3 +1,4 @@
+from askiff.netlist import NetListFile
 import argparse
 import logging
 import timeit
@@ -92,6 +93,11 @@ def main() -> None:
     )
     args = parser.parse_args()
     config_logs(args.verbose, args.time_print)
+
+    netl = NetListFile.from_file(Path.cwd() / "fab" / "netlist.net")
+    # for net in netl.nets:
+    #     print(net)
+    exit()
 
     # Set logging level before importing, to enable debug printing during class initialization
     from .pro import Project
