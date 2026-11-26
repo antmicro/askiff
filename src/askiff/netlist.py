@@ -27,7 +27,7 @@ class Net(AutoSerde):
     id: int = F(0, name="code")
     """Numeric identifier of net"""
     name: str = "Unnamed"
-    netclass: list[str] = F(lambda: ["Default"], flatten=True, name="class")
+    netclass: list[str] = F(flatten=True, name="class")
     nodes: list[NetNode] = F(flatten=True, name="node")
     """List of nodes (component pins) connected to this net"""
 
