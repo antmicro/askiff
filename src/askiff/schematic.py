@@ -3,9 +3,12 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 from askiff._auto_serde import AutoSerde, AutoSerdeEnum, AutoSerdeFile, F
 from askiff.common import (
     BasePoly,
+    BaseShape,
+    BBox,
     Color,
     Effects,
     EmbeddedFile,
+    Font,
     Group,
     Paper,
     Position,
@@ -374,6 +377,59 @@ class Schematic(AutoSerdeFile):
     embedded_files: list[EmbeddedFile] = F().version(Version.K8.pcb, skip=True)
     """Embedded files data including fonts and datasheets"""
 
+    def _set_fields_position(self, sym_instance: SymbolSchematic, lib_sym: SymbolDefinition) -> SymbolSchematic:
+        """
+        Set the position of `sym_instance` fields.
+        Hidden and not autoplaced field positions are set based on the symbol definition.
+        Visible, autoplaced field positions are set based on the symbol's bounding box.
+        """
+        origin = sym_instance.position or Position()
+
+        sym_bbox = BBox.from_shapes(
+            cast(BaseShape, item)
+            for aspect in lib_sym.aspects
+            for item in aspect.graphic_items
+            if isinstance(item, BaseShape)
+        )
+        padding = 90 * 0.0254  # 90 mils to mm
+
+        if sym_bbox is None:
+            autoplace_relative_x = 0.0
+            autoplace_relative_y = 0.0
+        else:
+            has_pin_right = any(pin for aspect in lib_sym.aspects for pin in aspect.pins if pin.position.angle == 180)
+
+            if has_pin_right:
+                # Autoplaced symbol fields are on the top
+                autoplace_relative_x = (sym_bbox.start.x + sym_bbox.end.x) / 2
+                autoplace_relative_y = sym_bbox.end.y + padding
+            else:
+                # Autoplaced symbol fields are on the right
+                autoplace_relative_x = sym_bbox.end.x + padding
+                autoplace_relative_y = (sym_bbox.start.y + sym_bbox.end.y) / 2
+
+        props_to_place = []
+        for prop in sym_instance.properties:
+            if prop.hide or prop.do_not_autoplace:
+                # Hidden and not autoplaced fields are placed relative to origin in symbol definition
+                ref_position = prop.position
+                prop.position = Position(origin.x + ref_position.x, origin.y - ref_position.y, origin.angle)
+            else:
+                props_to_place.append(prop)
+
+        props_to_place.sort(key=lambda prop: (prop.position.x, prop.position.y))
+
+        for i, prop in enumerate(props_to_place):
+            # Visible / autoplaced fields are centered and placed next to the symbol
+            prop.position = Position(
+                origin.x + autoplace_relative_x,
+                origin.y - autoplace_relative_y - i * 2.54,
+                angle=0,
+            )
+            prop.effects = Effects(font=Font(size=Size(1.27, 1.27), thickness=0.15))  # default justification is center
+
+        return sym_instance
+
     def add_symbol(
         self, lib_sym: SymbolDefinition, reference: str | None = None, position: Position | None = None, unit: int = 1
     ) -> None:
@@ -383,13 +439,16 @@ class Schematic(AutoSerdeFile):
         """
         if not next((s for s in self.lib_symbols if lib_sym.lib_id == s.lib_id), None):
             self.lib_symbols.append(lib_sym)
+
         sym_instance = SymbolSchematic(
             **{k: v for k, v in lib_sym.__dict__.items() if k in SymbolSchematic.__dataclass_fields__}
         )
 
+        sym_instance.position = position or sym_instance.position
+
         if reference:
             sym_instance.properties.ref.value = reference
-        sym_instance.position = position or Position()
-        # sym_instance.pins
-        # sym_instance.instances
+
+        self._set_fields_position(sym_instance, lib_sym)
+
         self.symbols.append(sym_instance)
