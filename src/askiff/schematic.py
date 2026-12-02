@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
 from askiff._auto_serde import AutoSerde, AutoSerdeEnum, AutoSerdeFile, F
@@ -441,7 +442,7 @@ class Schematic(AutoSerdeFile):
             self.lib_symbols.append(lib_sym)
 
         sym_instance = SymbolSchematic(
-            **{k: v for k, v in lib_sym.__dict__.items() if k in SymbolSchematic.__dataclass_fields__}
+            **{k: deepcopy(v) for k, v in lib_sym.__dict__.items() if k in SymbolSchematic.__dataclass_fields__}
         )
 
         sym_instance.position = position or sym_instance.position
