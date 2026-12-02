@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Generator
+from copy import copy
 from os import PathLike
 from pathlib import Path
 from threading import RLock
 from typing import Any, Generic, Self, TypeVar, overload
+
+from askiff.common import LibId
 
 from ._auto_serde import AutoSerdeFile
 from .board import Board
@@ -233,8 +236,38 @@ class SymbolLibrary:
         for o in self.objects:
             o._to_file_relative(path, self.__initial_path)
 
+    def _get_symbol(self, lib_id: str) -> SymbolDefinition | None:
+        return next((sym for sym in self.symbols() if sym.lib_id.name == lib_id), None)
+
+    def _set_parent_properties(self, symbol: SymbolDefinition) -> SymbolDefinition:
+        if not symbol.extends:
+            return symbol
+
+        symbol_parent = self._get_symbol(symbol.extends)
+        if not symbol_parent:
+            log.warning(f"Invalid `extends` value for symbol {symbol.lib_id} - couldn't find symbol {symbol.extends}")
+            return symbol
+
+        aspects = []
+        for aspect in symbol_parent.aspects:
+            aspect = copy(aspect)
+            aspect.lib_id = LibId(
+                symbol.lib_id.library, symbol.lib_id.name + aspect.lib_id.name.removeprefix(symbol_parent.lib_id.name)
+            )
+            aspects.append(aspect)
+
+        symbol.aspects = aspects
+        symbol.extends = None
+        return symbol
+
     def __getitem__(self, index: str) -> SymbolDefinition:
-        return next(sym for sym in self.symbols() if sym.lib_id.name == index)
+        sym = self._get_symbol(index)
+
+        if sym:
+            self._set_parent_properties(sym)
+            return sym
+
+        raise ValueError(f"symbol {index} doesn't exist in library {self.name}")
 
     def __setitem__(self, index: str, value: SymbolDefinition) -> None:
         value.lib_id.name = index
