@@ -18,6 +18,8 @@ if TYPE_CHECKING:  # workaround around ty not allowing Any subclasses assignment
 
 DEFAULT_DATA_CHUNK_LENGTH = 76
 
+MILS2MM = 0.0254
+
 
 class Position(AutoSerde):
     """Position represents a point in 2D space, optionally with an angle. Used for coordinates in KiCad files."""

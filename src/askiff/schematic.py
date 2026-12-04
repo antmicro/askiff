@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
 from askiff._auto_serde import AutoSerde, AutoSerdeEnum, AutoSerdeFile, F
 from askiff.common import (
+    MILS2MM,
     BasePoly,
     BaseShape,
     BBox,
@@ -392,7 +393,7 @@ class Schematic(AutoSerdeFile):
             for item in aspect.graphic_items
             if isinstance(item, BaseShape)
         )
-        padding = 90 * 0.0254  # 90 mils to mm
+        padding = 90 * MILS2MM
 
         if sym_bbox is None:
             autoplace_relative_x = 0.0
@@ -424,10 +425,12 @@ class Schematic(AutoSerdeFile):
             # Visible / autoplaced fields are centered and placed next to the symbol
             prop.position = Position(
                 origin.x + autoplace_relative_x,
-                origin.y - autoplace_relative_y - i * 2.54,
+                origin.y - autoplace_relative_y - i * 100 * MILS2MM,
                 angle=0,
             )
-            prop.effects = Effects(font=Font(size=Size(1.27, 1.27), thickness=0.15))  # default justification is center
+            prop.effects = Effects(
+                font=Font(size=Size(50 * MILS2MM, 50 * MILS2MM), thickness=0.15)
+            )  # default justification is center
 
         return sym_instance
 
