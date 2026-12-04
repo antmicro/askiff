@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Generator
-from copy import copy
+from copy import deepcopy
 from os import PathLike
 from pathlib import Path
 from threading import RLock
@@ -250,7 +250,7 @@ class SymbolLibrary:
 
         aspects = []
         for aspect in symbol_parent.aspects:
-            aspect = copy(aspect)
+            aspect = deepcopy(aspect)
             aspect.lib_id = LibId(
                 symbol.lib_id.library, symbol.lib_id.name + aspect.lib_id.name.removeprefix(symbol_parent.lib_id.name)
             )
