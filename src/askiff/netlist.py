@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Any, Final, cast
 
 from askiff._auto_serde import AutoSerde, AutoSerdeFile, F
 from askiff._sexpr import Sexpr
-from askiff.common import PinTypePCB
+from askiff.common import PinTypePCB, PropertyList, PropertySimple
 from askiff.const import Version
 
 if TYPE_CHECKING:  # workaround around ty not allowing Any subclasses assignment to final classes
@@ -32,6 +32,25 @@ class Net(AutoSerde):
     """List of nodes (component pins) connected to this net"""
 
 
+class Component(AutoSerde):
+    """Represents single component"""
+
+    _askiff_key: Final[str] = "comp"  # type: ignore
+
+    ref: str = ""
+    value: str = ""
+    footprint: str = ""
+    datasheet: str = ""
+    description: str = ""
+    _fields: Sexpr = F()
+    _libsource: Sexpr = F()
+    properties: PropertyList[PropertySimple] = F(lambda: PropertyList(PropertySimple), name="property", flatten=True)
+    _sheetpath: Sexpr = F()
+    _component_classes: Sexpr = F()
+    tstamps: str = ""
+    _units: Sexpr = F()
+
+
 class NetListFile(AutoSerdeFile):
     """Represents a `.net` file"""
 
@@ -43,7 +62,7 @@ class NetListFile(AutoSerdeFile):
     version: str = Version.DEFAULT.netlist
 
     _design: Sexpr = F()
-    _components: Sexpr = F()
+    components: list[Component] = F()
     _groups: Sexpr = F()
     _variants: Sexpr = F()
     _libparts: Sexpr = F()
