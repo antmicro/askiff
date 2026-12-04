@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 from askiff._auto_serde import AutoSerde, AutoSerdeEnum, AutoSerdeFile, F
 from askiff._sexpr import GeneralizedSexpr, Qstr
 from askiff.common import (
+    MILS2MM,
+    BaseShape,
+    BBox,
     Effects,
     EmbeddedFile,
     Font,
@@ -15,6 +18,7 @@ from askiff.common import (
     Position,
     Property,
     PropertyList,
+    Size,
     Uuid,
 )
 from askiff.const import Version
@@ -394,6 +398,9 @@ class SymbolSchematic(AutoSerde):
     properties: PropertyList[SymProperty] = F(lambda: PropertyList(SymProperty), name="property", flatten=True)
     """Schematic symbol properties including reference, value, and datasheet"""
 
+    aspects: list[SymbolAspect] = F(skip=True)
+    """Symbol graphical parts: symbol units * symbol styles (+ common elements) (copied from SymbolDefinition)"""
+
     pins: list[SymbolSchematicPin] = F(flatten=True, name="pin")
     """Pin instances in the schematic symbol."""
 
@@ -401,6 +408,61 @@ class SymbolSchematic(AutoSerde):
     """Defines location of this symbol in schematic project"""
 
     _lib_name: str | None = F(skip=True).version(Version.K8.sch, skip=False)
+
+    def autoplace_fields(self) -> SymbolSchematic:
+        """
+        Automatically set the position of text fields.
+        Hidden and not autoplaced field positions are set based on the symbol definition.
+        Visible, autoplaced field positions are set based on the symbol's bounding box.
+        """
+        origin = self.position or Position()
+
+        sym_bbox = BBox.from_shapes(
+            cast(BaseShape, item)
+            for aspect in self.aspects
+            for item in aspect.graphic_items
+            if isinstance(item, BaseShape)
+        )
+        padding = 90 * MILS2MM
+
+        if sym_bbox is None:
+            autoplace_relative_x = 0.0
+            autoplace_relative_y = 0.0
+        else:
+            has_pin_right = any(pin for aspect in self.aspects for pin in aspect.pins if pin.position.angle == 180)
+
+            if has_pin_right:
+                # Autoplaced symbol fields are on the top
+                autoplace_relative_x = (sym_bbox.start.x + sym_bbox.end.x) / 2
+                autoplace_relative_y = sym_bbox.end.y + padding
+            else:
+                # Autoplaced symbol fields are on the right
+                autoplace_relative_x = sym_bbox.end.x + padding
+                autoplace_relative_y = (sym_bbox.start.y + sym_bbox.end.y) / 2
+
+        props_to_place = []
+        for prop in self.properties:
+            if prop.hide or prop.do_not_autoplace:
+                # Hidden and not autoplaced fields are placed relative to origin in symbol definition
+                ref_position = prop.position
+                prop.position = Position(origin.x + ref_position.x, origin.y - ref_position.y, origin.angle)
+            else:
+                props_to_place.append(prop)
+
+        props_to_place.sort(key=lambda prop: (prop.position.x, prop.position.y))
+
+        for i, prop in enumerate(props_to_place):
+            # Visible / autoplaced fields are centered and placed next to the symbol
+            prop.position = Position(
+                origin.x + autoplace_relative_x,
+                origin.y - autoplace_relative_y - i * 100 * MILS2MM,
+                angle=0,
+            )
+            prop.effects = Effects(
+                font=Font(size=Size(50 * MILS2MM, 50 * MILS2MM), thickness=0.15)
+            )  # default justification is center
+
+        return self
 
 
 class SymbolFile(AutoSerdeFile):
