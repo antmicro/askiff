@@ -239,7 +239,17 @@ class SymbolLibrary:
     def _get_symbol(self, lib_id: str) -> SymbolDefinition | None:
         return next((sym for sym in self.symbols() if sym.lib_id.name == lib_id), None)
 
-    def _set_parent_properties(self, symbol: SymbolDefinition) -> SymbolDefinition:
+    def _resolve_extends(self, symbol: SymbolDefinition) -> SymbolDefinition:
+        """
+        Resolve properties from the symbol's parent based on the symbol's `extends` key.
+        Parent symbol aspects (graphics) are copied to the resolved symbol if required.
+
+        Args:
+            symbol: the symbol to be resolved
+
+        Returns:
+            the modified `symbol`, for method chaining
+        """
         if not symbol.extends:
             return symbol
 
@@ -264,7 +274,7 @@ class SymbolLibrary:
         sym = self._get_symbol(index)
 
         if sym:
-            self._set_parent_properties(sym)
+            self._resolve_extends(sym)
             return sym
 
         raise ValueError(f"symbol {index} doesn't exist in library {self.name}")
