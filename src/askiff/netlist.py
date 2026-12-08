@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Any, Final, cast
 
 from askiff._auto_serde import AutoSerde, AutoSerdeFile, F
 from askiff._sexpr import Sexpr
-from askiff.common import PinTypePCB, PropertyList, PropertySimple
+from askiff.common import PinTypePCB, PropertyList, PropertyNetlist
 from askiff.const import Version
 
 if TYPE_CHECKING:  # workaround around ty not allowing Any subclasses assignment to final classes
@@ -44,7 +44,7 @@ class Component(AutoSerde):
     description: str = ""
     _fields: Sexpr = F()
     _libsource: Sexpr = F()
-    properties: PropertyList[PropertySimple] = F(lambda: PropertyList(PropertySimple), name="property", flatten=True)
+    properties: PropertyList[PropertyNetlist] = F(lambda: PropertyList(PropertyNetlist), name="property", flatten=True)
     _sheetpath: Sexpr = F()
     _component_classes: Sexpr = F()
     tstamps: str = ""
