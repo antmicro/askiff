@@ -290,7 +290,7 @@ class Property(AutoSerde):
     """Text visual formatting properties including font, justification, and visibility"""
 
 
-T = TypeVar("T", bound=Property | PropertNetlist)
+T = TypeVar("T", bound=Property | PropertyNetlist)
 
 TD = TypeVar("TD")
 
