@@ -7,7 +7,7 @@ from abc import abstractmethod
 from collections.abc import Iterable, Sequence
 from math import atan2, cos, hypot, pi, radians, sin, sqrt
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Final, Generic, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Final, Generic, Protocol, Self, TypeVar, cast, overload
 
 from askiff._auto_serde import AutoSerde, AutoSerdeEnum, AutoSerdeFile, F
 from askiff._sexpr import GeneralizedSexpr, Qstr
@@ -257,18 +257,6 @@ class Stroke(AutoSerde):
     """Line color. If None, the default color is used."""
 
 
-class PropertyNetlist(AutoSerde):
-    """Stores base object metadata: Reference, Value."""
-
-    _askiff_key: ClassVar[str] = "property"
-
-    name: str = F()
-    """Property name such as Reference, Value, Datasheet"""
-
-    value: str = F()
-    """Value of the property"""
-
-
 class Property(AutoSerde):
     """Stores object metadata such as Reference, Value, Datasheet, etc."""
 
@@ -290,7 +278,15 @@ class Property(AutoSerde):
     """Text visual formatting properties including font, justification, and visibility"""
 
 
-T = TypeVar("T", bound=Property | PropertyNetlist)
+class _PropertyProtocol(Protocol):
+    name: str
+    value: str
+
+    def __init__(self, name: str, value: str, **kwargs: Any) -> None:  # noqa: ANN401
+        ...
+
+
+T = TypeVar("T", bound=_PropertyProtocol)
 
 TD = TypeVar("TD")
 
@@ -342,7 +338,8 @@ class PropertyList(Generic[T], list[T]):
         if prop is not None:
             prop.value = value
             return
-        kwargs.setdefault("position", Position(angle=0.0))
+        if hasattr(self.__inner_type, "position"):
+            kwargs.setdefault("position", Position(angle=0.0))
         self.append(self.__inner_type(name=name, value=value, **kwargs))
 
     def pop(self, name: str) -> T | None:  # type: ignore  # ty:ignore[invalid-method-override]

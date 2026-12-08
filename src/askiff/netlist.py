@@ -1,8 +1,8 @@
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
 from askiff._auto_serde import AutoSerde, AutoSerdeFile, F
 from askiff._sexpr import Sexpr
-from askiff.common import PinTypePCB, PropertyList, PropertyNetlist
+from askiff.common import PinTypePCB, PropertyList
 from askiff.const import Version
 
 if TYPE_CHECKING:  # workaround around ty not allowing Any subclasses assignment to final classes
@@ -30,6 +30,18 @@ class Net(AutoSerde):
     netclass: list[str] = F(flatten=True, name="class")
     nodes: list[NetNode] = F(flatten=True, name="node")
     """List of nodes (component pins) connected to this net"""
+
+
+class PropertyNetlist(AutoSerde):
+    """Stores base object metadata: Reference, Value."""
+
+    _askiff_key: ClassVar[str] = "property"
+
+    name: str = F()
+    """Property name such as Reference, Value, Datasheet"""
+
+    value: str = F()
+    """Value of the property"""
 
 
 class Component(AutoSerde):
