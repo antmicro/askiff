@@ -257,7 +257,7 @@ class Stroke(AutoSerde):
     """Line color. If None, the default color is used."""
 
 
-class PropertySimple(AutoSerde):
+class PropertyNetlist(AutoSerde):
     """Stores base object metadata: Reference, Value."""
 
     _askiff_key: ClassVar[str] = "property"
@@ -269,7 +269,7 @@ class PropertySimple(AutoSerde):
     """Value of the property"""
 
 
-class Property(PropertySimple):
+class Property(AutoSerde):
     """Stores object metadata such as Reference, Value, Datasheet, etc."""
 
     _askiff_key: ClassVar[str] = "property"
@@ -290,7 +290,7 @@ class Property(PropertySimple):
     """Text visual formatting properties including font, justification, and visibility"""
 
 
-T = TypeVar("T", bound=PropertySimple)
+T = TypeVar("T", bound=Property | PropertNetlist)
 
 TD = TypeVar("TD")
 
