@@ -17,7 +17,7 @@ KICAD_MAX_LAYER_USER = 45
 
 log = logging.getLogger()
 
-XDG_CONFIG_HOME = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".local/share/"))
+XDG_CONFIG_HOME = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
 
 
 class Version:
