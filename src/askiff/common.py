@@ -338,7 +338,7 @@ class PropertyList(Generic[T], list[T]):
         if prop is not None:
             prop.value = value
             return
-        if hasattr(self.__inner_type, "position"):
+        if issubclass(self.__inner_type, Property):
             kwargs.setdefault("position", Position(angle=0.0))
         self.append(self.__inner_type(name=name, value=value, **kwargs))
 
