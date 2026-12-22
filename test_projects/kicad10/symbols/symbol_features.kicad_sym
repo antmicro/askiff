@@ -78,6 +78,17 @@
 				)
 			)
 		)
+		(property private "Private prop" "private prop val"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(property "Sim.Device" "PMES"
 			(at 36.83 36.83 0)
 			(show_name no)

@@ -32,6 +32,8 @@ class SymProperty(Property):
     """SymProperty stores symbol metadata such as reference, value, and datasheet,
     with additional fields for symbol/flow-specific metadata"""
 
+    private: bool = F(bare=True, flag=True, after="__begin__")
+    """Whether the property is private to the symbol definition"""
     show_name: bool | None = F(after="hide")
     """Whether the symbol property name is shown"""
     do_not_autoplace: bool | None = None
